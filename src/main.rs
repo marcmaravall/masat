@@ -51,6 +51,7 @@ impl SatProblem {
         true
     }
 
+    // O(2^N) solution
     fn solve(&self) -> SatResult {
         let mut result = SatResult::new(self.variables);
         let len = result.solution.len();
