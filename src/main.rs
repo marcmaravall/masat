@@ -4,12 +4,72 @@ struct SatProblem {
     clauses: Vec<Clause>,
 }
 
+#[derive(Debug)]
+struct SatResult {
+    found_solution: bool,
+    attemps: usize,
+    solution: Vec<bool>,
+}
+
+impl SatResult {
+    fn new(size: usize) -> SatResult {
+        let mut res = SatResult {
+            found_solution: false,
+            attemps: 0,
+            solution: Vec::with_capacity(size),
+        };
+        for _ in 0..size {
+            res.solution.push(false);
+        }
+        res
+    }
+}
+
 impl SatProblem {
     fn new() -> SatProblem {
         SatProblem {
             variables: 0,
             clauses: Vec::new(),
         }
+    }
+
+    fn solved(&self, result: &SatResult) -> bool {
+        let sol = &result.solution;
+        for clause in &self.clauses {
+            let mut b = false;
+            for var in &clause.variables {
+                let neg = *var < 0;
+                if sol[(*var).abs() as usize - 1] ^ neg {
+                    b = true;
+                    break;
+                }
+            }
+            if !b {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn solve(&self) -> SatResult {
+        let mut result = SatResult::new(self.variables);
+        let len = result.solution.len();
+        let mut attemps = 0;
+        let max_attemps = (1 << len) - 1;
+        while !self.solved(&result) && (attemps < max_attemps) {
+            let mut i = 0;
+            while i < len {
+                result.solution[i] = !result.solution[i];
+                if result.solution[i] {
+                    break;
+                }
+                i += 1;
+            }
+            attemps += 1;
+        }
+        result.attemps = attemps;
+        result.found_solution = attemps != max_attemps;
+        result
     }
 
     fn from_dimacs_source(source: &str) -> SatProblem {
@@ -90,10 +150,14 @@ impl Clause {
 }
 
 fn main() {
-    let source = "p cnf 3 2
-1 -2 3 0
--1 2 0";
+    let source = "p cnf 4 3
+1 3 -4 0
+4 0
+2 -3 0
+";
     let problem = SatProblem::from_dimacs_source(source);
     println!("Source: {}", source);
     println!("{:?}", problem);
+    let result = problem.solve();
+    println!("{:?}", result);
 }
